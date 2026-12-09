@@ -60,9 +60,21 @@ export class IngredientPicker {
   readonly matchingIngredients = computed(() => {
     const search = this.ingredientSearch().toLowerCase().trim();
     if (!search) return [];
-    return this.searchable()
-      .filter((i) => i.lower.includes(search) && !this.availableKeySet().has(i.key))
-      .slice(0, 8);
+
+    const scored = this.searchable()
+      .filter((i) => !this.availableKeySet().has(i.key))
+      .flatMap((i) => {
+        const lower = i.lower;
+        if (!lower.includes(search)) return [];
+        let score = 1;
+        if (lower === search) score = 4;
+        else if (lower.startsWith(search)) score = 3;
+        else if (lower.split(/[\s-]+/).some((w) => w.startsWith(search))) score = 2;
+        return [{ ...i, score }];
+      });
+
+    scored.sort((a, b) => b.score - a.score);
+    return scored.slice(0, 8);
   });
 
   readonly selectedIngredient = computed(() => {
